@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>HCL — Design Your Card</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Gloock&family=DM+Sans:wght@300;400;500&family=Space+Mono&family=Bebas+Neue&display=swap" rel="stylesheet"/>
+<style>
+/* ── RESET & BASE ─────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0c0b0a;
+  --surface: #141210;
+  --border: rgba(255,255,255,0.07);
+  --text: #f0ece4;
+  --muted: rgba(240,236,228,0.4);
+  --accent: #c3441a;
+  --gold: #b29236;
+  --radius: 14px;
+  --u1: #c3441a;
+  --u2: #b29236;
+}
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Grain */
+body::after {
+  content: '';
+  position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  opacity: 0.5;
+}
+
+/* ── HEADER ───────────────────────────────────────────────────────────────── */
+header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px 32px;
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(12,11,10,0.85);
+  backdrop-filter: blur(16px);
+}
+.logo {
+  font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800;
+  letter-spacing: 0.04em; display: flex; gap: 0;
+}
+.logo .h { color: var(--text); }
+.logo .c { color: var(--accent); }
+.logo .l { color: var(--gold); }
+.logo .sub {
+  font-size: 9px; font-weight: 400; letter-spacing: 0.12em;
+  color: var(--muted); align-self: flex-end; margin-left: 8px;
+  margin-bottom: 3px; text-transform: uppercase;
+}
+.header-step {
+  font-size: 11px; letter-spacing: 0.1em; color: var(--muted);
+  display: flex; align-items: center; gap: 8px;
+}
+.step-pill {
+  background: var(--accent); color: #fff;
+  border-radius: 100px; padding: 3px 10px;
+  font-size: 10px; font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+/* ── MAIN LAYOUT ──────────────────────────────────────────────────────────── */
+.app {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  min-height: calc(100vh - 65px);
+}
+
+/* ── LEFT — CARD PREVIEW ──────────────────────────────────────────────────── */
+.preview-panel {
+  padding: 48px 40px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: flex-start;
+  gap: 32px;
+  border-right: 1px solid var(--border);
+  position: sticky; top: 65px;
+  height: calc(100vh - 65px);
+  overflow-y: auto;
+}
+
+.preview-label {
+  font-size: 10px; font-weight: 600; letter-spacing: 0.2em;
+  text-transform: uppercase; color: var(--muted);
+  align-self: flex-start;
+}
+
+/* The live card */
+.live-card {
+  width: 100%; max-width: 480px;
+  aspect-ratio: 1.75;
+  border-radius: 16px;
+  position: relative; overflow: hidden;
+  transition: box-shadow 0.4s ease;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 4px 16px rgba(0,0,0,0.3);
+  flex-shrink: 0;
+}
+.live-card:hover {
+  box-shadow: 0 28px 80px rgba(0,0,0,0.6), 0 8px 24px rgba(0,0,0,0.4);
+}
+
+/* Template picker row */
+.template-row {
+  display: flex; gap: 10px; flex-wrap: wrap;
+  justify-content: center; width: 100%; max-width: 480px;
+}
+.tpl-thumb {
+  width: 72px; height: 42px;
+  border-radius: 8px; overflow: hidden;
+  cursor: pointer; position: relative;
+  border: 2px solid transparent;
+  transition: all 0.2s; flex-shrink: 0;
+}
+.tpl-thumb:hover { transform: translateY(-2px); }
+.tpl-thumb.active { border-color: var(--accent); }
+.tpl-thumb .tpl-bg { width: 100%; height: 100%; }
+.tpl-thumb .tpl-check {
+  position: absolute; inset: 0;
+  display: none; align-items: center; justify-content: center;
+  background: rgba(195,68,26,0.5);
+  font-size: 14px;
+}
+.tpl-thumb.active .tpl-check { display: flex; }
+
+.tpl-name {
+  font-size: 8px; text-align: center; color: var(--muted);
+  margin-top: 3px; letter-spacing: 0.06em;
+}
+
+/* ── RIGHT — CONTROLS ─────────────────────────────────────────────────────── */
+.controls-panel {
+  padding: 32px 28px;
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 28px;
+  background: var(--surface);
+}
+
+.section-head {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.18em;
+  text-transform: uppercase; color: var(--muted);
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 4px;
+}
+
+/* Form fields */
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label {
+  font-size: 10px; font-weight: 500; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--muted);
+}
+.field input[type="text"],
+.field input[type="email"],
+.field input[type="tel"] {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 12px;
+  font-family: 'DM Sans', sans-serif; font-size: 13px;
+  color: var(--text); outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.field input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(195,68,26,0.12);
+}
+.field input::placeholder { color: rgba(255,255,255,0.18); }
+
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* Color pickers */
+.color-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.color-swatch {
+  display: flex; flex-direction: column; gap: 6px;
+}
+.color-swatch label {
+  font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--muted);
+}
+.color-swatch input[type="color"] {
+  width: 100%; height: 40px;
+  border: 1px solid var(--border); border-radius: 8px;
+  cursor: pointer; padding: 3px 4px;
+  background: rgba(255,255,255,0.04);
+}
+
+/* Preset palettes */
+.palettes {
+  display: flex; flex-wrap: wrap; gap: 8px;
+}
+.palette-btn {
+  display: flex; gap: 0; border-radius: 100px;
+  overflow: hidden; cursor: pointer;
+  border: 2px solid transparent;
+  transition: all 0.2s; outline: none;
+}
+.palette-btn:hover { transform: scale(1.05); }
+.palette-btn.active { border-color: rgba(255,255,255,0.5); }
+.palette-btn span {
+  display: block; width: 16px; height: 16px;
+}
+
+/* CTA Button */
+.cta-btn {
+  width: 100%; padding: 16px;
+  background: var(--accent);
+  color: #fff; border: none; border-radius: 10px;
+  font-family: 'Syne', sans-serif; font-size: 13px;
+  font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; cursor: pointer;
+  transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.cta-btn:hover { opacity: 0.88; transform: translateY(-1px); box-shadow: 0 8px 24px rgba(195,68,26,0.35); }
+.cta-btn:active { transform: scale(0.99); }
+
+.cta-secondary {
+  width: 100%; padding: 13px;
+  background: none; color: var(--muted);
+  border: 1px solid var(--border); border-radius: 10px;
+  font-family: 'DM Sans', sans-serif; font-size: 12px;
+  font-weight: 500; letter-spacing: 0.08em;
+  text-transform: uppercase; cursor: pointer;
+  transition: all 0.2s;
+}
+.cta-secondary:hover { border-color: var(--text); color: var(--text); }
+
+.btn-group { display: flex; flex-direction: column; gap: 10px; }
+
+/* ── CARD TEMPLATES ───────────────────────────────────────────────────────── */
+/* Each template's inner HTML is injected via JS */
+.card-inner {
+  position: absolute; inset: 0;
+  transition: opacity 0.3s;
+}
+
+/* ── MOBILE ───────────────────────────────────────────────────────────────── */
+@media (max-width: 860px) {
+  .app {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto;
+  }
+  .preview-panel {
+    position: static; height: auto;
+    padding: 28px 20px; border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .live-card { max-width: 100%; }
+  .controls-panel { padding: 24px 20px; }
+  header { padding: 16px 20px; }
+  .header-step { display: none; }
+}
+
+@media (max-width: 480px) {
+  .tpl-thumb { width: 60px; height: 36px; }
+  .color-grid { grid-template-columns: 1fr 1fr; }
+}
+
+/* ── ANIMATIONS ───────────────────────────────────────────────────────────── */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.preview-panel { animation: fadeIn 0.5s ease both; }
+.controls-panel { animation: fadeIn 0.5s 0.1s ease both; }
+
+/* ── CARD STYLES (rendered inside .live-card) ─────────────────────────────── */
+
+/* 01 Obsidian Noir */
+.t01 { background: var(--c-bg, #0a0908); }
+.t01 .top-bar { position:absolute; top:0; left:0; right:0; height:3px; background: var(--c1, #c3441a); }
+.t01 .glow { position:absolute; width:180px; height:180px; border-radius:50%; background:radial-gradient(circle, rgba(195,68,26,0.15), transparent 70%); top:-50px; left:-30px; }
+.t01 .corner { position:absolute; top:12px; left:12px; width:10px; height:10px; border-top:1px solid var(--c2, #b29236); border-left:1px solid var(--c2, #b29236); opacity:0.5; }
+.t01 .body { position:absolute; inset:0; padding:5% 6%; display:flex; flex-direction:column; justify-content:space-between; }
+.t01 .name { font-family:'Gloock',serif; font-size:clamp(16px,4vw,26px); color:#fff; line-height:1.1; }
+.t01 .title { font-size:clamp(6px,1.2vw,9px); letter-spacing:0.15em; text-transform:uppercase; color:var(--c1,#c3441a); margin-top:4px; }
+.t01 .divider { height:1px; background:rgba(255,255,255,0.07); margin:8px 0; }
+.t01 .contacts { display:flex; flex-direction:column; gap:4px; }
+.t01 .cline { font-size:clamp(6px,1.1vw,8px); color:rgba(255,255,255,0.45); display:flex; align-items:center; gap:6px; font-family:'Space Mono',monospace; }
+.t01 .cdot { width:4px; height:4px; border-radius:50%; background:var(--c1,#c3441a); flex-shrink:0; }
+.t01 .co { font-size:clamp(5px,1vw,8px); color:rgba(255,255,255,0.2); letter-spacing:0.1em; }
+.t01 .qr { position:absolute; bottom:6%; right:6%; width:clamp(36px,9%,52px); height:clamp(36px,9%,52px); background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:5px; display:flex; align-items:center; justify-content:center; font-size:6px; color:rgba(255,255,255,0.3); text-align:center; line-height:1.4; }
+
+/* 02 Midnight Slate */
+.t02 { background:linear-gradient(135deg, #1a1f2e, #0d1117); }
+.t02 .lbar { position:absolute; left:0; top:0; bottom:0; width:4px; background:linear-gradient(180deg, var(--c1,#4a9eff), var(--c2,#1a5aff)); }
+.t02 .body { position:absolute; inset:0; padding:6% 6% 5% 8%; display:flex; flex-direction:column; justify-content:space-between; }
+.t02 .top { display:flex; align-items:center; gap:10px; }
+.t02 .av { width:clamp(32px,8%,46px); height:clamp(32px,8%,46px); border-radius:50%; background:var(--c1,#4a9eff); display:flex; align-items:center; justify-content:center; font-family:'Syne',sans-serif; font-size:clamp(10px,2.5%,16px); font-weight:800; color:#fff; flex-shrink:0; }
+.t02 .name { font-family:'Syne',sans-serif; font-size:clamp(14px,3.5vw,20px); font-weight:700; color:#fff; }
+.t02 .title { font-size:clamp(6px,1.2vw,9px); color:var(--c1,#4a9eff); margin-top:2px; }
+.t02 .company { font-size:clamp(5px,1vw,8px); color:rgba(255,255,255,0.3); }
+.t02 .bot { display:flex; flex-direction:column; gap:4px; }
+.t02 .irow { font-size:clamp(6px,1.1vw,8px); color:rgba(255,255,255,0.4); display:flex; gap:6px; align-items:center; }
+.t02 .irow em { color:var(--c1,#4a9eff); font-style:normal; }
+.t02 .dots { position:absolute; bottom:6%; right:4%; display:grid; grid-template-columns:repeat(4,6px); gap:2px; }
+.t02 .d { width:6px; height:6px; border-radius:1px; background:rgba(74,158,255,0.2); }
+.t02 .d.on { background:rgba(74,158,255,0.65); }
+
+/* 03 Ivory Editorial */
+.t03 { background:var(--c-bg, #f8f4ec); }
+.t03 .body { position:absolute; inset:0; padding:6% 7%; display:flex; flex-direction:column; justify-content:space-between; }
+.t03 .top { display:flex; justify-content:space-between; }
+.t03 .name { font-family:'Gloock',serif; font-size:clamp(16px,4vw,26px); color:#1a1814; }
+.t03 .title { font-size:clamp(6px,1.2vw,9px); letter-spacing:0.15em; text-transform:uppercase; color:var(--c1,#c3441a); margin-top:4px; }
+.t03 .lm { font-family:'Syne',sans-serif; font-size:clamp(10px,2.5vw,14px); font-weight:800; color:rgba(26,24,20,0.15); }
+.t03 .rule { height:1px; background:#e0dbd0; }
+.t03 .bot { display:flex; justify-content:space-between; align-items:flex-end; }
+.t03 .contacts { display:flex; flex-direction:column; gap:4px; }
+.t03 .cline { font-size:clamp(6px,1.1vw,8px); color:#6a6560; display:flex; align-items:center; gap:5px; }
+.t03 .cicon { width:13px; height:13px; border-radius:3px; background:#ede8de; display:flex; align-items:center; justify-content:center; font-size:7px; color:var(--c1,#c3441a); flex-shrink:0; }
+.t03 .qr { width:clamp(34px,9%,50px); height:clamp(34px,9%,50px); border:1px solid #d8d2c8; border-radius:5px; background:#fff; display:flex; align-items:center; justify-content:center; font-size:6px; color:#bbb; text-align:center; line-height:1.4; }
+
+/* 04 Porcelain */
+.t04 { background:#fff; border:1px solid #eee; }
+.t04 .band { position:absolute; left:0; top:0; bottom:0; width:clamp(40px,12%,58px); background:var(--c-bg,#1a1814); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; }
+.t04 .bdot { width:7px; height:7px; border-radius:50%; background:var(--c1,#c3441a); }
+.t04 .bdot2 { width:7px; height:7px; border-radius:50%; background:var(--c2,#b29236); opacity:0.7; }
+.t04 .body { position:absolute; inset:0; left:clamp(40px,12%,58px); padding:5% 5% 4% 4%; display:flex; flex-direction:column; justify-content:space-between; }
+.t04 .name { font-family:'Syne',sans-serif; font-size:clamp(14px,3.5vw,22px); font-weight:700; color:#1a1814; }
+.t04 .title { font-size:clamp(6px,1.2vw,9px); letter-spacing:0.15em; text-transform:uppercase; color:var(--c1,#c3441a); margin-top:3px; }
+.t04 .company { font-size:clamp(5px,1vw,8px); color:#aaa; margin-top:2px; }
+.t04 .rule { height:1px; background:#eee; margin:6px 0; }
+.t04 .contacts { display:flex; flex-direction:column; gap:3px; }
+.t04 .cline { font-size:clamp(6px,1.1vw,8px); color:#888; display:flex; align-items:center; gap:5px; }
+.t04 .cline::before { content:''; width:3px; height:3px; border-radius:50%; background:var(--c1,#c3441a); flex-shrink:0; }
+
+/* 05 Forest Dusk */
+.t05 { background:var(--c-bg,#1c2218); }
+.t05 .shape1 { position:absolute; right:-20px; top:-20px; width:130px; height:130px; border-radius:50%; background:var(--c1,#4a6c32); opacity:0.2; }
+.t05 .shape2 { position:absolute; left:-20px; bottom:-20px; width:100px; height:100px; border-radius:50%; background:var(--c1,#4a6c32); opacity:0.12; }
+.t05 .body { position:absolute; inset:0; padding:5% 6%; display:flex; flex-direction:column; justify-content:space-between; }
+.t05 .name { font-family:'Gloock',serif; font-size:clamp(16px,4vw,26px); font-style:italic; color:var(--c2,#d8e8c8); }
+.t05 .title { font-size:clamp(6px,1.2vw,9px); letter-spacing:0.15em; text-transform:uppercase; color:var(--c1,#8ab870); margin-top:4px; }
+.t05 .rule { height:1px; background:rgba(138,184,112,0.2); margin:8px 0; }
+.t05 .contacts { display:flex; flex-direction:column; gap:4px; }
+.t05 .cline { font-size:clamp(6px,1.1vw,8px); color:rgba(216,232,200,0.5); display:flex; align-items:center; gap:6px; }
+.t05 .cline::before { content:''; width:10px; height:1px; background:var(--c1,#8ab870); flex-shrink:0; }
+.t05 .co { font-size:clamp(5px,1vw,8px); color:rgba(138,184,112,0.5); letter-spacing:0.1em; }
+.t05 .qr { position:absolute; bottom:6%; right:5%; width:clamp(34px,9%,48px); height:clamp(34px,9%,48px); border:1px solid rgba(138,184,112,0.3); border-radius:5px; background:rgba(138,184,112,0.08); display:flex; align-items:center; justify-content:center; font-size:6px; color:rgba(138,184,112,0.4); text-align:center; line-height:1.4; }
+
+/* 06 Terracotta Earth */
+.t06 { background:var(--c-bg2,#f2e8dc); }
+.t06 .top-block { position:absolute; top:0; left:0; right:0; height:48%; background:var(--c-bg,#7a4a2e); }
+.t06 .wave { position:absolute; left:0; right:0; overflow:hidden; height:28px; top:calc(48% - 2px); }
+.t06 .wave svg { width:100%; height:100%; }
+.t06 .body { position:absolute; inset:0; padding:5% 6% 5% 6%; display:flex; flex-direction:column; justify-content:space-between; }
+.t06 .name { font-family:'Gloock',serif; font-size:clamp(15px,3.8vw,24px); color:var(--c2,#f2e8dc); }
+.t06 .title { font-size:clamp(6px,1.2vw,9px); letter-spacing:0.12em; text-transform:uppercase; color:rgba(242,232,220,0.6); margin-top:3px; }
+.t06 .bot { display:flex; justify-content:space-between; align-items:flex-end; }
+.t06 .contacts { display:flex; flex-direction:column; gap:3px; }
+.t06 .cline { font-size:clamp(6px,1.1vw,8px); color:#6a4a38; }
+.t06 .badge { width:clamp(30px,8%,42px); height:clamp(30px,8%,42px); border-radius:50%; background:var(--c-bg,#7a4a2e); display:flex; align-items:center; justify-content:center; font-family:'Syne',sans-serif; font-size:clamp(7px,1.5vw,10px); font-weight:800; color:var(--c2,#f2e8dc); }
+
+/* 07 Neon Pulse */
+.t07 { background:var(--c-bg,#08070a); }
+.t07 .gbar { position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg, var(--c1,#ff3cac), var(--c2,#7928ca), #00d4ff); }
+.t07 .orb { position:absolute; top:-40px; right:-10px; width:140px; height:140px; border-radius:50%; background:radial-gradient(circle, rgba(121,40,202,0.25), transparent 70%); }
+.t07 .body { position:absolute; inset:0; padding:6% 6% 5%; display:flex; flex-direction:column; justify-content:space-between; }
+.t07 .name { font-family:'Bebas Neue',sans-serif; font-size:clamp(28px,7vw,46px); background:linear-gradient(90deg, var(--c1,#ff3cac), var(--c2,#b060ff)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; line-height:0.9; }
+.t07 .title { font-size:clamp(6px,1.2vw,9px); letter-spacing:0.15em; text-transform:uppercase; color:#00d4ff; margin-top:5px; }
+.t07 .contacts { display:flex; flex-direction:column; gap:4px; }
+.t07 .cline { font-size:clamp(6px,1.1vw,8px); color:rgba(255,255,255,0.4); display:flex; align-items:center; gap:6px; font-family:'Space Mono',monospace; }
+.t07 .cdot { width:5px; height:5px; border-radius:50%; background:var(--c1,#ff3cac); flex-shrink:0; }
+.t07 .qr { position:absolute; bottom:6%; right:5%; width:clamp(34px,9%,48px); height:clamp(34px,9%,48px); border:1px solid rgba(121,40,202,0.5); border-radius:5px; background:rgba(121,40,202,0.12); display:flex; align-items:center; justify-content:center; font-size:6px; color:rgba(180,100,255,0.5); text-align:center; }
+
+/* 08 Solar Burst */
+.t08 { background:var(--c1,#fff700); }
+.t08 .block { position:absolute; bottom:0; left:0; right:0; top:50%; background:var(--c-bg,#0f0e0d); }
+.t08 .scan { position:absolute; top:6%; right:4%; font-size:clamp(5px,1vw,7px); letter-spacing:0.15em; text-transform:uppercase; color:rgba(15,14,13,0.3); writing-mode:vertical-rl; }
+.t08 .body { position:absolute; inset:0; padding:5% 6%; display:flex; flex-direction:column; justify-content:space-between; }
+.t08 .name { font-family:'Bebas Neue',sans-serif; font-size:clamp(28px,7vw,46px); color:var(--c-bg,#0f0e0d); line-height:0.9; }
+.t08 .title { font-size:clamp(6px,1.2vw,9px); letter-spacing:0.15em; text-transform:uppercase; color:rgba(255,255,255,0.5); }
+.t08 .bot { display:flex; justify-content:space-between; align-items:flex-end; }
+.t08 .contacts { display:flex; flex-direction:column; gap:3px; }
+.t08 .cline { font-size:clamp(6px,1.1vw,8px); color:rgba(255,255,255,0.55); }
+.t08 .arrow { width:clamp(30px,8%,42px); height:clamp(30px,8%,42px); border-radius:50%; background:var(--c1,#fff700); display:flex; align-items:center; justify-content:center; font-size:clamp(12px,3vw,18px); color:var(--c-bg,#0f0e0d); font-weight:900; }
+
+/* ── SUCCESS STATE ─────────────────────────────────────────────────────────── */
+.success-toast {
+  position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%) translateY(80px);
+  background: #1a1814; border: 1px solid rgba(195,68,26,0.4);
+  border-radius: 100px; padding: 12px 24px;
+  font-size: 13px; color: var(--text);
+  display: flex; align-items: center; gap: 10px;
+  transition: transform 0.4s cubic-bezier(0.22,1,0.36,1);
+  z-index: 10000; white-space: nowrap;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+}
+.success-toast.show { transform: translateX(-50%) translateY(0); }
+.toast-dot { width: 8px; height: 8px; border-radius: 50%; background: #4caf50; }
+
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <span class="h">H</span><span class="c">C</span><span class="l">L</span>
+    <span class="sub">Digital Cards</span>
+  </div>
+  <div class="header-step">
+    <span class="step-pill">Step 1</span>
+    Choose your design
+  </div>
+</header>
+
+<!-- APP -->
+<div class="app">
+
+  <!-- LEFT: LIVE PREVIEW -->
+  <div class="preview-panel">
+    <div class="preview-label">Live Preview</div>
+
+    <!-- Live card -->
+    <div class="live-card" id="liveCard">
+      <!-- injected by JS -->
+    </div>
+
+    <!-- Template thumbnails -->
+    <div class="template-row" id="tplRow"></div>
+  </div>
+
+  <!-- RIGHT: CONTROLS -->
+  <div class="controls-panel">
+
+    <!-- PERSONAL INFO -->
+    <div>
+      <div class="section-head">Your Info</div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div class="field-row">
+          <div class="field">
+            <label>First Name</label>
+            <input type="text" id="fFirst" placeholder="Jane" oninput="updateCard()"/>
+          </div>
+          <div class="field">
+            <label>Last Name</label>
+            <input type="text" id="fLast" placeholder="Reyes" oninput="updateCard()"/>
+          </div>
+        </div>
+        <div class="field">
+          <label>Job Title</label>
+          <input type="text" id="fTitle" placeholder="Senior Product Designer" oninput="updateCard()"/>
+        </div>
+        <div class="field">
+          <label>Company</label>
+          <input type="text" id="fCompany" placeholder="Acme Studio" oninput="updateCard()"/>
+        </div>
+        <div class="field">
+          <label>Email</label>
+          <input type="email" id="fEmail" placeholder="jane@acme.com" oninput="updateCard()"/>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Phone</label>
+            <input type="tel" id="fPhone" placeholder="+63 917 000 0000" oninput="updateCard()"/>
+          </div>
+          <div class="field">
+            <label>Website</label>
+            <input type="text" id="fWeb" placeholder="janereyes.com" oninput="updateCard()"/>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COLORS -->
+    <div>
+      <div class="section-head">Color Palette</div>
+
+      <!-- Preset palettes -->
+      <div style="margin-bottom:14px;">
+        <div style="font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;">Quick Presets</div>
+        <div class="palettes" id="palettes"></div>
+      </div>
+
+      <!-- Manual pickers -->
+      <div class="color-grid">
+        <div class="color-swatch">
+          <label>Primary</label>
+          <input type="color" id="cPrimary" value="#c3441a" oninput="applyColors()"/>
+        </div>
+        <div class="color-swatch">
+          <label>Secondary</label>
+          <input type="color" id="cSecondary" value="#b29236" oninput="applyColors()"/>
+        </div>
+        <div class="color-swatch">
+          <label>Background</label>
+          <input type="color" id="cBg" value="#0a0908" oninput="applyColors()"/>
+        </div>
+        <div class="color-swatch">
+          <label>Text / Accent</label>
+          <input type="color" id="cBg2" value="#f2e8dc" oninput="applyColors()"/>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACTIONS -->
+    <div>
+      <div class="section-head">Next Step</div>
+      <div class="btn-group">
+        <button class="cta-secondary" onclick="resetCard()">
+          Reset to defaults
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="success-toast" id="toast">
+  <div class="toast-dot"></div>
+  <span id="toastMsg">Card updated!</span>
+</div>
+
+<script>
+// ── DATA ─────────────────────────────────────────────────────────────────────
+const TEMPLATES = [
+  { id:'t01', name:'Obsidian Noir',    tag:'Dark',     thumb:'#0a0908', thumbAcc:'#c3441a',
+    defaults:{ cPrimary:'#c3441a', cSecondary:'#b29236', cBg:'#0a0908', cBg2:'#f5f0e8' } },
+  { id:'t02', name:'Midnight Slate',   tag:'Dark',     thumb:'#1a1f2e', thumbAcc:'#4a9eff',
+    defaults:{ cPrimary:'#4a9eff', cSecondary:'#1a5aff', cBg:'#1a1f2e', cBg2:'#e0f0ff' } },
+  { id:'t03', name:'Ivory Editorial',  tag:'Light',    thumb:'#f8f4ec', thumbAcc:'#c3441a',
+    defaults:{ cPrimary:'#c3441a', cSecondary:'#b29236', cBg:'#f8f4ec', cBg2:'#1a1814' } },
+  { id:'t04', name:'Porcelain',        tag:'Light',    thumb:'#ffffff', thumbAcc:'#c3441a',
+    defaults:{ cPrimary:'#c3441a', cSecondary:'#b29236', cBg:'#1a1814', cBg2:'#f5f0e8' } },
+  { id:'t05', name:'Forest Dusk',      tag:'Nature',   thumb:'#1c2218', thumbAcc:'#8ab870',
+    defaults:{ cPrimary:'#8ab870', cSecondary:'#d8e8c8', cBg:'#1c2218', cBg2:'#d8e8c8' } },
+  { id:'t06', name:'Terracotta',       tag:'Nature',   thumb:'#7a4a2e', thumbAcc:'#f2e8dc',
+    defaults:{ cPrimary:'#c3441a', cSecondary:'#f2e8dc', cBg:'#7a4a2e', cBg2:'#f2e8dc' } },
+  { id:'t07', name:'Neon Pulse',       tag:'Bold',     thumb:'#08070a', thumbAcc:'#ff3cac',
+    defaults:{ cPrimary:'#ff3cac', cSecondary:'#7928ca', cBg:'#08070a', cBg2:'#00d4ff' } },
+  { id:'t08', name:'Solar Burst',      tag:'Bold',     thumb:'#fff700', thumbAcc:'#0f0e0d',
+    defaults:{ cPrimary:'#fff700', cSecondary:'#ff6b00', cBg:'#0f0e0d', cBg2:'#f5f0e8' } },
+];
+
+const PALETTES = [
+  { name:'Ember',     c:['#c3441a','#b29236','#0a0908','#f5f0e8'] },
+  { name:'Ocean',     c:['#0066cc','#00a8d4','#0a0f1a','#e8f4ff'] },
+  { name:'Forest',    c:['#4a7c3f','#8ab870','#141a10','#e8f0e0'] },
+  { name:'Bloom',     c:['#d4547a','#e8a87c','#1a0a10','#ffeef4'] },
+  { name:'Slate',     c:['#6c8ebf','#a0b8d8','#0d1520','#e8f0ff'] },
+  { name:'Gold',      c:['#b29236','#e8d080','#0c0a06','#faf6e8'] },
+  { name:'Neon',      c:['#ff3cac','#7928ca','#08070a','#00d4ff'] },
+  { name:'Mono',      c:['#ffffff','#888888','#000000','#f0f0f0'] },
+];
+
+let currentTpl = 0;
+
+// ── INIT ─────────────────────────────────────────────────────────────────────
+function init() {
+  buildThumbnails();
+  buildPalettes();
+  selectTemplate(0);
+}
+
+function buildThumbnails() {
+  const row = document.getElementById('tplRow');
+  TEMPLATES.forEach((tpl, i) => {
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `
+      <div class="tpl-thumb ${i===0?'active':''}" onclick="selectTemplate(${i})" id="thumb-${i}">
+        <div class="tpl-bg" style="background:${tpl.thumb};position:relative;width:100%;height:100%;">
+          <div style="position:absolute;top:0;left:0;right:0;height:3px;background:${tpl.thumbAcc}"></div>
+        </div>
+        <div class="tpl-check">✓</div>
+      </div>
+      <div class="tpl-name">${tpl.name}</div>
+    `;
+    row.appendChild(wrap);
+  });
+}
+
+function buildPalettes() {
+  const cont = document.getElementById('palettes');
+  PALETTES.forEach(p => {
+    const btn = document.createElement('button');
+    btn.className = 'palette-btn';
+    btn.title = p.name;
+    btn.innerHTML = p.c.map(c => `<span style="background:${c}"></span>`).join('');
+    btn.onclick = () => applyPalette(p.c, btn);
+    cont.appendChild(btn);
+  });
+}
+
+// ── TEMPLATE SELECTION ────────────────────────────────────────────────────────
+function selectTemplate(i) {
+  currentTpl = i;
+  document.querySelectorAll('.tpl-thumb').forEach((t,j) => {
+    t.classList.toggle('active', j===i);
+  });
+  const tpl = TEMPLATES[i];
+  // Apply defaults
+  document.getElementById('cPrimary').value   = tpl.defaults.cPrimary;
+  document.getElementById('cSecondary').value = tpl.defaults.cSecondary;
+  document.getElementById('cBg').value        = tpl.defaults.cBg;
+  document.getElementById('cBg2').value       = tpl.defaults.cBg2;
+  renderCard();
+}
+
+// ── CARD RENDER ───────────────────────────────────────────────────────────────
+function getInfo() {
+  const first   = document.getElementById('fFirst').value   || 'Jane';
+  const last    = document.getElementById('fLast').value    || 'Reyes';
+  const title   = document.getElementById('fTitle').value   || 'Senior Product Designer';
+  const company = document.getElementById('fCompany').value || 'Acme Studio';
+  const email   = document.getElementById('fEmail').value   || 'jane@acme.com';
+  const phone   = document.getElementById('fPhone').value   || '+63 917 000 0000';
+  const web     = document.getElementById('fWeb').value     || 'janereyes.com';
+  const initials = (first[0]||'') + (last[0]||'');
+  return { first, last, name:`${first} ${last}`.trim(), title, company, email, phone, web, initials };
+}
+
+function getColors() {
+  return {
+    c1:   document.getElementById('cPrimary').value,
+    c2:   document.getElementById('cSecondary').value,
+    cbg:  document.getElementById('cBg').value,
+    cbg2: document.getElementById('cBg2').value,
+  };
+}
+
+function renderCard() {
+  const card = document.getElementById('liveCard');
+  const tpl  = TEMPLATES[currentTpl];
+  const d    = getInfo();
+  const c    = getColors();
+  const id   = tpl.id;
+
+  const html = buildCardHTML(id, d, c);
+  card.innerHTML = html;
+}
+
+function buildCardHTML(id, d, c) {
+  const s = (v,fallback) => v||fallback;
+  switch(id) {
+    case 't01': return `
+      <div class="t01" style="position:absolute;inset:0;--c1:${c.c1};--c2:${c.c2};--c-bg:${c.cbg}">
+        <div class="top-bar"></div>
+        <div class="glow"></div>
+        <div class="corner"></div>
+        <div class="body">
+          <div>
+            <div class="name">${d.name}</div>
+            <div class="title">${d.title}</div>
+            <div class="divider"></div>
+            <div class="contacts">
+              <div class="cline"><div class="cdot"></div>${d.email}</div>
+              <div class="cline"><div class="cdot"></div>${d.phone}</div>
+              <div class="cline"><div class="cdot"></div>${d.web}</div>
+            </div>
+          </div>
+          <div class="co">${d.company.toUpperCase()}</div>
+        </div>
+        <div class="qr">QR<br>CODE</div>
+      </div>`;
+
+    case 't02': return `
+      <div class="t02" style="position:absolute;inset:0;--c1:${c.c1};--c2:${c.c2}">
+        <div class="lbar"></div>
+        <div class="body">
+          <div class="top">
+            <div class="av">${d.initials}</div>
+            <div>
+              <div class="name">${d.name}</div>
+              <div class="title">${d.title}</div>
+              <div class="company">${d.company}</div>
+            </div>
+          </div>
+          <div class="bot">
+            <div class="irow"><em>✉</em>${d.email}</div>
+            <div class="irow"><em>☎</em>${d.phone}</div>
+            <div class="irow"><em>🌐</em>${d.web}</div>
+          </div>
+        </div>
+        <div class="dots">
+          ${[1,0,1,1,0,1,0,1,1,1,0,0,1,0,1,1].map(v=>`<div class="d ${v?'on':''}"></div>`).join('')}
+        </div>
+      </div>`;
+
+    case 't03': return `
+      <div class="t03" style="position:absolute;inset:0;--c1:${c.c1};--c-bg:${c.cbg}">
+        <div class="body">
+          <div class="top">
+            <div>
+              <div class="name">${d.name}</div>
+              <div class="title">${d.title}</div>
+            </div>
+            <div class="lm">HCL</div>
+          </div>
+          <div class="rule"></div>
+          <div class="bot">
+            <div class="contacts">
+              <div class="cline"><div class="cicon">✉</div>${d.email}</div>
+              <div class="cline"><div class="cicon">☎</div>${d.phone}</div>
+              <div class="cline"><div class="cicon">🌐</div>${d.web}</div>
+            </div>
+            <div class="qr">QR<br>CODE</div>
+          </div>
+        </div>
+      </div>`;
+
+    case 't04': return `
+      <div class="t04" style="position:absolute;inset:0;--c1:${c.c1};--c2:${c.c2};--c-bg:${c.cbg}">
+        <div class="band">
+          <div class="bdot"></div>
+          <div class="bdot2"></div>
+        </div>
+        <div class="body">
+          <div>
+            <div class="name">${d.name}</div>
+            <div class="title">${d.title}</div>
+            <div class="company">${d.company}</div>
+            <div class="rule"></div>
+          </div>
+          <div class="contacts">
+            <div class="cline">${d.email}</div>
+            <div class="cline">${d.phone}</div>
+            <div class="cline">${d.web}</div>
+          </div>
+        </div>
+      </div>`;
+
+    case 't05': return `
+      <div class="t05" style="position:absolute;inset:0;--c1:${c.c1};--c2:${c.c2};--c-bg:${c.cbg}">
+        <div class="shape1"></div>
+        <div class="shape2"></div>
+        <div class="body">
+          <div>
+            <div class="name">${d.name}</div>
+            <div class="title">${d.title}</div>
+            <div class="rule"></div>
+            <div class="contacts">
+              <div class="cline">${d.email}</div>
+              <div class="cline">${d.phone}</div>
+              <div class="cline">${d.web}</div>
+            </div>
+          </div>
+          <div class="co">${d.company.toUpperCase()}</div>
+        </div>
+        <div class="qr">QR<br>CODE</div>
+      </div>`;
+
+    case 't06': return `
+      <div class="t06" style="position:absolute;inset:0;--c1:${c.c1};--c2:${c.cbg2};--c-bg:${c.cbg};--c-bg2:${c.cbg2}">
+        <div class="top-block"></div>
+        <div class="wave">
+          <svg viewBox="0 0 400 28" preserveAspectRatio="none">
+            <path d="M0,0 C80,28 240,0 400,18 L400,28 L0,28 Z" fill="${c.cbg2}"/>
+          </svg>
+        </div>
+        <div class="body">
+          <div>
+            <div class="name">${d.name}</div>
+            <div class="title">${d.title}</div>
+          </div>
+          <div class="bot">
+            <div class="contacts">
+              <div class="cline">${d.email}</div>
+              <div class="cline">${d.phone}</div>
+              <div class="cline">${d.web}</div>
+            </div>
+            <div class="badge">HCL</div>
+          </div>
+        </div>
+      </div>`;
+
+    case 't07': return `
+      <div class="t07" style="position:absolute;inset:0;--c1:${c.c1};--c2:${c.c2};--c-bg:${c.cbg}">
+        <div class="gbar"></div>
+        <div class="orb"></div>
+        <div class="body">
+          <div>
+            <div class="name">${d.first}<br>${d.last}</div>
+            <div class="title">${d.title} · ${d.company}</div>
+          </div>
+          <div class="contacts">
+            <div class="cline"><div class="cdot"></div>${d.email}</div>
+            <div class="cline"><div class="cdot"></div>${d.phone}</div>
+            <div class="cline"><div class="cdot"></div>${d.web}</div>
+          </div>
+        </div>
+        <div class="qr">QR<br>CODE</div>
+      </div>`;
+
+    case 't08': return `
+      <div class="t08" style="position:absolute;inset:0;--c1:${c.c1};--c-bg:${c.cbg}">
+        <div class="block"></div>
+        <div class="scan">SCAN ME</div>
+        <div class="body">
+          <div>
+            <div class="name">${d.first}<br>${d.last}</div>
+          </div>
+          <div class="bot">
+            <div>
+              <div class="title">${d.title}</div>
+              <div class="contacts" style="margin-top:4px">
+                <div class="cline">${d.email}</div>
+                <div class="cline">${d.phone}</div>
+              </div>
+            </div>
+            <div class="arrow">↗</div>
+          </div>
+        </div>
+      </div>`;
+  }
+  return '';
+}
+
+function updateCard() { renderCard(); }
+
+function applyColors() { renderCard(); }
+
+function applyPalette(colors, btn) {
+  document.getElementById('cPrimary').value   = colors[0];
+  document.getElementById('cSecondary').value = colors[1];
+  document.getElementById('cBg').value        = colors[2];
+  document.getElementById('cBg2').value       = colors[3];
+  document.querySelectorAll('.palette-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderCard();
+}
+
+function resetCard() {
+  selectTemplate(currentTpl);
+  document.getElementById('fFirst').value = '';
+  document.getElementById('fLast').value = '';
+  document.getElementById('fTitle').value = '';
+  document.getElementById('fCompany').value = '';
+  document.getElementById('fEmail').value = '';
+  document.getElementById('fPhone').value = '';
+  document.getElementById('fWeb').value = '';
+  renderCard();
+  showToast('Card reset to defaults');
+}
+
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2800);
+}
+
+// ── START ─────────────────────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
